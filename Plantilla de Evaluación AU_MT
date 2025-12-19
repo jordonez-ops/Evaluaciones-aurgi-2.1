@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Aurgi & Motortown · Control de Calidad</title>
+
+  <style>
+    :root{
+      --aurgiGreen:#178D3D;
+      --aurgiGreenDark:#0e5e29;
+      --text: #ffffff;
+      --bg: #0d1a10;
+      --cardBg: rgba(255,255,255,0.07);
+      --radius: 12px;
+    }
+    *{ box-sizing: border-box; }
+    body{
+      margin:0; font-family: 'Segoe UI', sans-serif; background-color: var(--bg); color: var(--text);
+      background-image: radial-gradient(circle at top right, #178d3d33, transparent);
+      min-height: 100vh;
+    }
+    .container{ max-width: 1000px; margin: 0 auto; padding: 20px; }
+    header{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid var(--aurgiGreen); padding-bottom: 10px; }
+    .logo-text{ font-weight: 800; font-size: 1.4rem; letter-spacing: -1px; }
+    .logo-text span{ color: var(--aurgiGreen); }
+    .card{ background: var(--cardBg); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1); }
+    h2{ margin-top: 0; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+    .grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    label{ display: block; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 5px; color: #aaa; }
+    select, input, textarea{ width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #333; background: #000; color: #fff; outline: none; }
+    .btn{ cursor: pointer; padding: 10px 20px; border-radius: 6px; border: none; font-weight: bold; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+    .btn-primary{ background: var(--aurgiGreen); color: white; }
+    .btn-outline{ background: transparent; border: 1px solid var(--aurgiGreen); color: var(--aurgiGreen); }
+    .btn-danger{ background: rgba(231, 76, 60, 0.15); color: #e74c3c; border: 1px solid #e74c3c; padding: 4px 8px; font-size: 0.65rem; }
+    .table-eval{ width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .table-eval td{ padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.85rem; }
+    .hidden{ display: none !important; }
+    .score-badge{ font-size: 1.8rem; font-weight: 800; color: var(--aurgiGreen); line-height: 1; }
+    .status-pill{ padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+    .apta{ background: #178d3d33; color: #2ecc71; border: 1px solid #2ecc71; }
+    .no-apta{ background: #e74c3c33; color: #e74c3c; border: 1px solid #e74c3c; }
+    .history-card{ background: rgba(0,0,0,0.25); border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #333; padding: 15px; }
+    .session-row{ display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(255,255,255,0.03); border-radius: 5px; margin-top: 5px; font-size: 0.8rem; }
+    .meta-val{ color: var(--aurgiGreen); font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo-text">AURGI<span>MOTORTOWN</span></div>
+    <div id="navButtons">
+        <button class="btn btn-outline hidden" id="btnToCover">🏠 Volver a Carátula</button>
+    </div>
+  </header>
+
+  <section id="viewCover">
+    <div class="card">
+      <h2>🆕 Nueva Evaluación</h2>
+      <div class="grid">
+        <div>
+          <label>Evaluador/a (Coordinadora)</label>
+          <select id="mainEvaluator">
+            <option value="">Seleccione...</option>
+            <option value="Hanayet Aguilera">Hanayet Aguilera</option>
+            <option value="Mariana Torres">Mariana Torres</option>
+            <option value="Calidad">Calidad</option>
+            <option value="Belén Díaz-Mayordomo del Álamo">Belén Díaz-Mayordomo del Álamo</option>
+          </select>
+        </div>
+        <div>
+          <label>Agente a Evaluar</label>
+          <select id="mainAgent">
+            <option value="">Seleccione primero evaluador...</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btnStart" style="margin-top:20px; width:100%;">Abrir Ficha de Evaluación</button>
+    </div>
+
+    <div class="card">
+      <h2>🔍 Historial y Consultas</h2>
+      <div style="margin-bottom: 15px;">
+        <label>Filtrar por Grupo Responsable:</label>
+        <select id="filterGroup">
+            <option value="TODOS">Ver Todo</option>
+            <option value="Hanayet Aguilera">Hanayet Aguilera</option>
+            <option value="Mariana Torres">Mariana Torres</option>
+            <option value="Calidad">Calidad / Belén</option>
+        </select>
+      </div>
+      <div id="historyContainer"></div>
+      <button class="btn btn-outline" id="btnExportExcel" style="width: 100%; margin-top: 15px;">📊 Exportar Base de Datos (.xlsx)</button>
+    </div>
+  </section>
+
+  <section id="viewForm" class="hidden">
+    <div class="card">
+        <div class="grid" style="grid-template-columns: 2fr 1fr;">
+            <div>
+                <h2 style="margin-bottom:5px" id="evalTitle">Nombre del Agente</h2>
+                <div style="font-size:0.8rem; color:#aaa;">
+                    Evaluador: <span class="meta-val" id="metaEvalName"></span> | 
+                    Fecha Eval: <span class="meta-val" id="metaDateNow"></span>
+                </div>
+            </div>
+            <div style="text-align: right;">
+                <label>Nota Sesión</label>
+                <div class="score-badge" id="currentScore">0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📋 Datos de la Llamada</h3>
+        <div class="grid">
+            <div>
+                <label>ID de Llamada</label>
+                <input type="text" id="callId" placeholder="Ej: 882341">
+            </div>
+            <div>
+                <label>Fecha de la Llamada</label>
+                <input type="date" id="callDate">
+            </div>
+            <div style="grid-column: span 2;">
+                <label>Tipo de Llamada</label>
+                <select id="callType">
+                    <option value="">Seleccione tipo...</option>
+                    <option value="Aceptada cita">Aceptada cita</option>
+                    <option value="Presupuesto sin cita">Presupuesto sin cita</option>
+                    <option value="Cambio de cita">Cambio de cita</option>
+                    <option value="Contestador">Contestador</option>
+                    <option value="Cerrar LEAD">Cerrar LEAD</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="renderBlocks"></div>
+
+    <div class="card">
+        <label>Observaciones Generales</label>
+        <textarea id="obs" rows="3" placeholder="Anotaciones importantes..."></textarea>
+        <button class="btn btn-primary" id="btnSaveEval" style="width:100%; margin-top: 20px;">💾 Guardar Evaluación Completa</button>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+const GRUPOS = {
+  "Hanayet Aguilera": ["ARIANA OCHOA", "SHIRLEY CACERES", "EMELYN HERNANDEZ", "CLARA SARRALDE", "GABRIELA DIAZ", "TERESINA CARRIERI", "VERONICA GARCIA", "ANGELO PRATO", "GUSTAVO GONZALEZ", "PATRICIO AZZINNARI", "SERGIO GIL", "SHERYL ORELLANA"],
+  "Mariana Torres": ["LUISA IGUAVITA", "JESSY BEAUMONT", "YOLIBETH SANCHEZ", "GIANCARLO VERGARA", "JESUS MOHEDANO", "EDWARD MATHIEU", "JANNELLE PADRÓN", "VALERIA NUÑEZ", "EDITH ALCANTARA", "JHANNY CARRILLO", "CRISTINA LOPEZ", "CARLOS GRANADILLO", "DIANA SAUCEDA", "HERMINIA REYES"]
+};
+
+const CRITERIOS = [
+  { bloque: "APERTURA", peso: 1.0, items: ["Saludo y presentación", "Identificación de empresa", "Ofrecimiento de ayuda"] },
+  { bloque: "SERVICIO", peso: 3.0, items: ["Sondeo y escucha activa", "Amabilidad y trato", "Gestión de la espera"] },
+  { bloque: "OPERATIVO", peso: 3.0, items: ["Conocimiento técnico", "Argumentación", "Uso de aplicativos"] },
+  { bloque: "CX (Experiencia)", peso: 3.0, items: ["Resolución", "Venta cruzada / Cierre", "Despedida corporativa"] }
+];
+
+let db = JSON.parse(localStorage.getItem('aurgi_qa_final')) || [];
+
+document.getElementById('mainEvaluator').onchange = function() {
+  const val = this.value;
+  const selAgent = document.getElementById('mainAgent');
+  selAgent.innerHTML = '<option value="">Seleccione Agente...</option>';
+  let list = (val === "Hanayet Aguilera") ? GRUPOS["Hanayet Aguilera"] : (val === "Mariana Torres") ? GRUPOS["Mariana Torres"] : (val !== "") ? [...GRUPOS["Hanayet Aguilera"], ...GRUPOS["Mariana Torres"]].sort() : [];
+  list.forEach(a => selAgent.innerHTML += `<option value="${a}">${a}</option>`);
+};
+
+document.getElementById('btnStart').onclick = () => {
+    if(!document.getElementById('mainAgent').value) return alert("Complete evaluador y agente.");
+    
+    document.getElementById('viewCover').classList.add('hidden');
+    document.getElementById('viewForm').classList.remove('hidden');
+    document.getElementById('btnToCover').classList.remove('hidden');
+    
+    // Auto-relleno de metadatos
+    document.getElementById('metaEvalName').innerText = document.getElementById('mainEvaluator').value;
+    document.getElementById('metaDateNow').innerText = new Date().toLocaleDateString();
+    document.getElementById('evalTitle').innerText = document.getElementById('mainAgent').value;
+    
+    renderForm();
+};
+
+function renderForm() {
+    const container = document.getElementById('renderBlocks');
+    container.innerHTML = "";
+    CRITERIOS.forEach((c, bIdx) => {
+        let html = `<div class="card"><h3>${c.bloque} (${c.peso} pts)</h3><table class="table-eval">`;
+        c.items.forEach(item => {
+            html += `<tr><td>${item}</td><td align="right">
+                <select class="q-input" data-bloque="${bIdx}"><option value="">-</option><option value="1">SÍ</option><option value="0">NO</option><option value="NA">N/A</option></select>
+            </td></tr>`;
+        });
+        container.innerHTML += html + `</table></div>`;
+    });
+    document.querySelectorAll('.q-input').forEach(s => s.onchange = calculate);
+}
+
+function calculate() {
+    let final = 0;
+    CRITERIOS.forEach((c, bIdx) => {
+        const inputs = Array.from(document.querySelectorAll(`.q-input[data-bloque="${bIdx}"]`));
+        const validos = inputs.filter(i => i.value !== "" && i.value !== "NA");
+        const si = inputs.filter(i => i.value === "1");
+        if(validos.length > 0) final += (si.length / validos.length) * c.peso;
+    });
+    document.getElementById('currentScore').innerText = final.toFixed(2);
+}
+
+document.getElementById('btnSaveEval').onclick = () => {
+    const callType = document.getElementById('callType').value;
+    if(!callType) return alert("Por favor, seleccione el tipo de llamada.");
+
+    db.push({
+        id: Date.now(),
+        agente: document.getElementById('mainAgent').value,
+        evaluador: document.getElementById('mainEvaluator').value,
+        fechaEvaluacion: new Date().toLocaleDateString(),
+        fechaLlamada: document.getElementById('callDate').value || "N/A",
+        idLlamada: document.getElementById('callId').value || "N/A",
+        tipoLlamada: callType,
+        nota: parseFloat(document.getElementById('currentScore').innerText),
+        obs: document.getElementById('obs').value
+    });
+    localStorage.setItem('aurgi_qa_final', JSON.stringify(db));
+    location.reload();
+};
+
+function deleteRecord(id) {
+    if(confirm("¿Borrar esta evaluación permanentemente?")) {
+        db = db.filter(x => x.id !== id);
+        localStorage.setItem('aurgi_qa_final', JSON.stringify(db));
+        renderHistory();
+    }
+}
+
+function renderHistory() {
+    const filter = document.getElementById('filterGroup').value;
+    const container = document.getElementById('historyContainer');
+    container.innerHTML = "";
+    const agentes = [...new Set(db.map(x => x.agente))];
+    
+    agentes.forEach(a => {
+        const evals = db.filter(x => x.agente === a);
+        const refEval = evals[0].evaluador;
+        if(filter !== "TODOS" && filter !== refEval) {
+            if(!(filter === "Calidad" && (refEval.includes("Calidad") || refEval.includes("Belén")))) return;
+        }
+        
+        const media = (evals.reduce((acc, cur) => acc + cur.nota, 0) / evals.length).toFixed(2);
+        const apta = media >= 8.5;
+
+        let sessionsHtml = evals.map(e => `
+            <div class="session-row">
+                <span>ID: <b>${e.idLlamada}</b> | ${e.tipoLlamada} | Nota: <b>${e.nota.toFixed(2)}</b></span>
+                <button class="btn btn-danger" onclick="deleteRecord(${e.id})">Borrar</button>
+            </div>`).join("");
+
+        container.innerHTML += `
+            <div class="history-card" style="border-left-color: ${apta ? 'var(--aurgiGreen)' : '#e74c3c'}">
+                <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:10px;">
+                    <div><b>${a}</b> <span class="status-pill ${apta ? 'apta' : 'no-apta'}">${apta ? 'APTA' : 'NO APTA'}</span><br>
+                    <small>Media Global: ${media} (${evals.length}/4)</small></div>
+                    <button class="btn btn-outline" onclick="exportPDF('${a}')">📄 PDF</button>
+                </div>
+                ${sessionsHtml}
+            </div>`;
+    });
+}
+
+function exportPDF(agente) {
+    const { jsPDF } = window.jspdf;
+    const doc = jsPDF();
+    const data = db.filter(x => x.agente === agente);
+    const media = (data.reduce((a,b) => a+b.nota, 0) / data.length).toFixed(2);
+
+    doc.setFontSize(14);
+    doc.text(`Informe de Calidad: ${agente}`, 14, 20);
+    doc.setFontSize(10);
+    doc.text(`Estatus: ${media >= 8.5 ? 'APTA' : 'NO APTA'} | Media Final: ${media}`, 14, 28);
+
+    doc.autoTable({ 
+        startY: 35, 
+        head: [['Fecha Llamada', 'ID Llamada', 'Tipo', 'Nota', 'Observaciones']], 
+        body: data.map(x => [x.fechaLlamada, x.idLlamada, x.tipoLlamada, x.nota.toFixed(2), x.obs]),
+        headStyles: { fillColor: [23, 141, 61] }
+    });
+    doc.save(`QA_${agente.replace(/ /g, '_')}.pdf`);
+}
+
+document.getElementById('btnExportExcel').onclick = () => {
+    const ws = XLSX.utils.json_to_sheet(db);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "QA_Aurgi");
+    XLSX.writeFile(wb, "Reporte_Calidad_Aurgi.xlsx");
+};
+
+document.getElementById('btnToCover').onclick = () => location.reload();
+document.getElementById('filterGroup').onchange = renderHistory;
+renderHistory();
+</script>
+</body>
+</html>
